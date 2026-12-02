@@ -79,6 +79,42 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tip{margin:10px 0 0;font-size:15px;border-top:1px solid var(--line);padding-top:8px}
 .tip b{color:var(--hl)}
 .empty{color:var(--mut);padding:20px 0}
+
+/* ---------- registro ---------- */
+.views{display:inline-flex;vertical-align:middle}
+.logbtn{border:0;background:var(--sel);color:#14171f;font-weight:700;border-radius:999px;padding:8px 16px;min-height:40px;margin:14px 0 0 8px;vertical-align:middle}
+.cf{margin-top:auto;padding:0 16px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.reg{border:0;background:var(--ink);color:var(--bg);font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px}
+.regi{font-size:14px;color:var(--mut)}
+.regi b{color:var(--ink);font-weight:600}
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92svh;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog.sheet::backdrop{background:rgba(6,9,16,.55)}
+@media(min-width:640px){dialog.sheet{margin:auto;border-radius:20px}}
+.sh{position:sticky;top:0;background:var(--bg);display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px;border-bottom:1px solid var(--line);z-index:1}
+.sh h3{font-size:28px;font-weight:700;flex:1}
+.sh .x{border:0;background:var(--card);border-radius:999px;width:40px;height:40px;font-size:22px;line-height:1;flex:none}
+.sb{padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.sb h4{font:700 20px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.02em;color:var(--mut)}
+.sb h4:first-child{margin-top:0}
+.add{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.add label{display:grid;gap:2px;font-size:13px;font-weight:600;color:var(--mut)}
+.add input{font:600 22px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;width:100%;min-height:50px}
+.add input:focus{outline:2px solid var(--band2);outline-offset:1px}
+.add button{border:0;background:var(--sel);color:#14171f;font-weight:700;border-radius:12px;padding:0 16px;min-height:50px}
+.sets{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sets li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:8px 8px 8px 12px}
+.sets .n{font-weight:700;color:var(--mut);width:56px;flex:none;font-size:14px}
+.sets .v{flex:1;font-weight:600;font-size:18px}
+.sets .del{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 8px;min-height:36px;text-decoration:underline}
+.none{color:var(--mut);margin:0}
+.day{border-top:1px solid var(--line);padding:10px 0}
+.day:first-of-type{border-top:0}
+.day .dt{font-weight:700;margin:0 0 4px}
+.day .ex{margin:2px 0;font-size:15px}
+.day .ex b{font-weight:600}
+.day .ex span{color:var(--mut)}
+.dd{display:block;font-weight:700;font-size:15px;margin-bottom:2px}
+.hl1{font-size:15px;color:var(--mut);margin:0 0 4px}
 @media(min-width:900px){
 .wrap{grid-template-columns:minmax(340px,420px) minmax(0,1fr);min-height:100svh}
 .map{position:sticky;top:0;height:100svh;overflow:auto}
@@ -98,7 +134,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="views" role="group" aria-label="Vista del cuerpo">
     <button id="vF" aria-pressed="true">Frente</button>
     <button id="vB" aria-pressed="false">Espalda</button>
-  </div>
+  </div><button class="logbtn" id="openHist">Mi registro</button>
   <svg class="body" id="body" viewBox="0 0 200 392" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa del cuerpo"></svg>
   <div class="chips" id="chips"></div>
 </header>
@@ -115,6 +151,25 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="cards" id="cards"></div>
 </main>
 </div>
+
+<dialog class="sheet" id="logDlg" aria-labelledby="logT">
+  <div class="sh"><h3 id="logT"></h3><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="sb">
+    <h4 id="logDay">Hoy</h4>
+    <ul class="sets" id="logSets"></ul>
+    <form class="add" id="logForm" style="margin-top:10px">
+      <label>Repeticiones<input id="inR" type="number" inputmode="numeric" min="1" max="999" required></label>
+      <label>Peso (kg)<input id="inK" type="text" inputmode="decimal" placeholder="0"></label>
+      <button type="submit">Añadir serie</button>
+    </form>
+    <h4>Días anteriores</h4>
+    <div id="logPrev"></div>
+  </div>
+</dialog>
+<dialog class="sheet" id="histDlg" aria-labelledby="histT">
+  <div class="sh"><h3 id="histT">Mi registro</h3><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="sb" id="histBody"></div>
+</dialog>
 
 <script>
 {
@@ -455,7 +510,8 @@ function renderList(){
   cardsEl.innerHTML=list.map((x,i)=>{const pt=PAT[x[2]];const other=x[3].filter(q=>q!==cur).map(q=>MUS[q].n.toLowerCase());
     return `<article class="card"><div class="anim"><svg viewBox="0 -30 220 186" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g data-i="${i}"></g></svg><span class="vw">${pt.v==='f'?'vista frontal':'vista lateral'}</span></div>
     <div class="cb"><h3>${x[0]}</h3><div class="meta"><span class="eq ${x[1]}">${EQ[x[1]]}</span><span>${x[4]}</span>${other.length?`<span>También: ${other.join(', ')}</span>`:''}</div>
-    <ol>${x[5].map(s=>`<li>${s}</li>`).join('')}</ol><p class="tip"><b>Clave:</b> ${x[6]}</p></div></article>`}).join('');
+    <ol>${x[5].map(s=>`<li>${s}</li>`).join('')}</ol><p class="tip"><b>Clave:</b> ${x[6]}</p></div><div class="cf"><button class="reg" data-ex="${i}">Registrar series</button><span class="regi">${regInfo(x[0])}</span></div></article>`}).join('');
+  cardsEl._list=list;
   live=list.map((x,i)=>({g:cardsEl.querySelector(`g[data-i="${i}"]`),pat:PAT[x[2]],off:i*.37,vis:true}));
   live.forEach(l=>io.observe(l.g.closest('.anim')));
   tick(performance.now(),true);
@@ -479,6 +535,55 @@ function tick(now,force){
     l.g.innerHTML=draw(l.pat,s,HL[cur]);}
   if(!force)requestAnimationFrame(tick);
 }
+
+/* ---------- registro (se guarda en este teléfono) ---------- */
+const LK='registro-gym-v1';
+let LOG={};try{LOG=JSON.parse(localStorage.getItem(LK))||{}}catch(e){LOG={}}
+function saveLog(){try{localStorage.setItem(LK,JSON.stringify(LOG))}catch(e){alertBox('No se ha podido guardar en este teléfono.')}}
+function alertBox(t){console.warn(t)}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmtDay(k){const [y,m,d]=k.split('-').map(Number);const dt=new Date(y,m-1,d);const t=today();
+  if(k===t)return 'Hoy';
+  const ay=new Date();ay.setDate(ay.getDate()-1);if(dt.toDateString()===ay.toDateString())return 'Ayer';
+  const o={weekday:'long',day:'numeric',month:'long'};if(y!==new Date().getFullYear())o.year='numeric';
+  const s=dt.toLocaleDateString('es-ES',o);return s[0].toUpperCase()+s.slice(1)}
+const kg=v=>v?String(v).replace('.',',')+' kg':'sin peso';
+function setsTxt(a){ // agrupa series iguales: 3×10 · 20 kg
+  const g=[];for(const [r,w] of a){const l=g[g.length-1];if(l&&l.r===r&&l.w===w)l.n++;else g.push({r,w,n:1})}
+  return g.map(q=>(q.n>1?q.n+'×':'')+q.r+' reps · '+kg(q.w)).join(', ')}
+function daysOf(ex){return Object.keys(LOG).filter(d=>LOG[d][ex]&&LOG[d][ex].length).sort().reverse()}
+function regInfo(ex){const ds=daysOf(ex);if(!ds.length)return '';
+  const d=ds[0];const n=LOG[d][ex].length;
+  return d===today()?`<b>Hoy: ${n} ${n>1?'series':'serie'}</b>`:`Última vez: ${fmtDay(d).toLowerCase()}`}
+const logDlg=document.getElementById('logDlg'),histDlg=document.getElementById('histDlg');
+let logEx=null;
+function openLog(ex){logEx=ex;document.getElementById('logT').textContent=ex;
+  const ds=daysOf(ex);const src=LOG[today()]?.[ex]?.length?LOG[today()][ex]:ds.length?LOG[ds[0]][ex]:null;
+  const lastSet=src?src[src.length-1]:null;
+  document.getElementById('inR').value=lastSet?lastSet[0]:'';
+  document.getElementById('inK').value=lastSet&&lastSet[1]?String(lastSet[1]).replace('.',','):'';
+  renderLog();logDlg.showModal();document.querySelector('#logDlg .sb').scrollTop=0;logDlg.scrollTop=0}
+function renderLog(){const t=today();const a=LOG[t]?.[logEx]||[];
+  document.getElementById('logDay').textContent='Hoy · '+new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long'});
+  document.getElementById('logSets').innerHTML=a.length?a.map(([r,w],i)=>`<li><span class="n">Serie ${i+1}</span><span class="v">${r} reps · ${kg(w)}</span><button class="del" data-del="${i}" aria-label="Borrar serie ${i+1}">Borrar</button></li>`).join(''):'<li class="none" style="background:none;padding:0">Aún no has anotado ninguna serie hoy.</li>';
+  const ds=daysOf(logEx).filter(d=>d!==t);
+  document.getElementById('logPrev').innerHTML=ds.length?ds.slice(0,30).map(d=>`<div class="day"><span class="dd">${fmtDay(d)}</span><span>${LOG[d][logEx].length} ${LOG[d][logEx].length>1?'series':'serie'}: ${setsTxt(LOG[d][logEx])}</span></div>`).join(''):'<p class="none">Todavía no hay registros de otros días para este ejercicio.</p>'}
+document.getElementById('logForm').addEventListener('submit',e=>{e.preventDefault();
+  const r=parseInt(document.getElementById('inR').value,10);
+  let w=parseFloat((document.getElementById('inK').value||'0').replace(',','.'));if(!isFinite(w)||w<0)w=0;
+  if(!r||r<1)return;
+  const t=today();(LOG[t]=LOG[t]||{});(LOG[t][logEx]=LOG[t][logEx]||[]).push([r,Math.round(w*100)/100]);
+  saveLog();renderLog();refreshInfo()});
+document.getElementById('logSets').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  const t=today();LOG[t][logEx].splice(+b.dataset.del,1);if(!LOG[t][logEx].length)delete LOG[t][logEx];if(!Object.keys(LOG[t]).length)delete LOG[t];
+  saveLog();renderLog();refreshInfo()});
+function refreshInfo(){const l=cardsEl._list||[];cardsEl.querySelectorAll('.cf').forEach((c,i)=>{if(l[i])c.querySelector('.regi').innerHTML=regInfo(l[i][0])})}
+cardsEl.addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)openLog(cardsEl._list[+b.dataset.ex][0])});
+function renderHist(){const ds=Object.keys(LOG).filter(d=>Object.keys(LOG[d]).length).sort().reverse();
+  document.getElementById('histBody').innerHTML=ds.length?'<p class="hl1">Se guarda en este teléfono.</p>'+ds.map(d=>`<div class="day"><p class="dt">${fmtDay(d)}</p>${Object.keys(LOG[d]).map(ex=>`<p class="ex"><b>${esc(ex)}</b> <span>· ${LOG[d][ex].length} ${LOG[d][ex].length>1?'series':'serie'}: ${setsTxt(LOG[d][ex])}</span></p>`).join('')}</div>`).join(''):'<p class="none">Aún no has registrado nada. Abre un ejercicio y pulsa «Registrar series».</p>'}
+document.getElementById('openHist').onclick=()=>{renderHist();histDlg.showModal()};
+for(const d of [logDlg,histDlg]){d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()})}
 const h=location.hash.slice(1);
 select(MUS[h]?h:'pecho');
 requestAnimationFrame(tick);
